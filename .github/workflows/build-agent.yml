@@ -22,3 +22,32 @@ jobs:
     with:
       upload-artifact: true
       upload-tag: "helplink-agent"
+
+  # Upstream names the Android / Linux files "rustdesk-*" (hard-coded in many
+  # places, and passed between jobs). Windows / macOS are already "helplink-*".
+  # Renaming at the release level, after everything is uploaded, gives every
+  # platform a helplink-* name without touching the build chain itself.
+  rename-assets:
+    needs: agent
+    if: ${{ needs.agent.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Rename rustdesk-* release assets to helplink-*
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: helplink-agent
+        run: |
+          set -u
+          gh api "repos/$GH_REPO/releases/tags/$TAG" \
+            --jq '.assets[] | select(.name | startswith("rustdesk-")) | "\(.id)\t\(.name)"' |
+          while IFS=$'\t' read -r id name; do
+            new="helplink-${name#rustdesk-}"
+            if gh api "repos/$GH_REPO/releases/tags/$TAG" \
+                 --jq ".assets[].name" | grep -qxF "$new"; then
+              echo "skip: $new already exists (left $name as is)"
+              continue
+            fi
+            gh api -X PATCH "repos/$GH_REPO/releases/assets/$id" \
+              -f name="$new" --silent && echo "renamed: $name -> $new"
+          done
