@@ -343,6 +343,19 @@ async fn race_transports_prefer_webrtc<'a, T: 'a>(
 // reachable without a prior punch, so these sites would otherwise let someone else set how much
 // this machine writes to its log file. One line a minute each, carrying the suppressed count.
 use hbb_common::log_throttle::LogThrottle;
+
+/// HelpLink: the key sent with connection requests that START a session.
+/// A dealer build/config stores a personal licence key in the option
+/// `dealer-licence-key`; it is sent instead of the shared server key, while the
+/// shared key (`key`) keeps being used to verify the server itself.
+fn initiator_licence_key(key: &str) -> String {
+    let dealer = Config::get_option("dealer-licence-key");
+    if dealer.is_empty() {
+        key.to_owned()
+    } else {
+        dealer
+    }
+}
 const ICE_LOG_INTERVAL: Duration = Duration::from_secs(60);
 static REJECTED_ICE_LOG: LogThrottle = LogThrottle::new(ICE_LOG_INTERVAL);
 static UDP_UAT_ERR_LOG: LogThrottle = LogThrottle::new(ICE_LOG_INTERVAL);
@@ -961,7 +974,7 @@ impl Client {
             id: peer.to_owned(),
             token: token.to_owned(),
             nat_type: nat_type.into(),
-            licence_key: key.to_owned(),
+            licence_key: initiator_licence_key(key),
             conn_type: conn_type.into(),
             version: crate::VERSION.to_owned(),
             udp_port: udp_nat_port as _,
@@ -1877,7 +1890,7 @@ impl Client {
         .with_context(|| "Failed to connect to relay server")?;
         let mut msg_out = RendezvousMessage::new();
         msg_out.set_request_relay(RequestRelay {
-            licence_key: key.to_owned(),
+            licence_key: initiator_licence_key(key),
             id: peer.to_owned(),
             uuid,
             conn_type: conn_type.into(),
