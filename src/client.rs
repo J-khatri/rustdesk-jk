@@ -974,7 +974,7 @@ impl Client {
             id: peer.to_owned(),
             token: token.to_owned(),
             nat_type: nat_type.into(),
-            licence_key: initiator_licence_key(key),
+            licence_key: initiator_licence_key(&key),
             conn_type: conn_type.into(),
             version: crate::VERSION.to_owned(),
             udp_port: udp_nat_port as _,
