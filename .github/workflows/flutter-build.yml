@@ -209,6 +209,33 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      - name: Provide unzip for flutter-action (Git for Windows no longer ships it)
+        # The pinned subosito/flutter-action v2.12.0 extracts the Flutter SDK zip with `unzip`.
+        # Current Windows runner images no longer have it, so the action printed
+        # "unzip: command not found" but still reported success, leaving no Flutter SDK.
+        # Windows' own tar.exe (bsdtar) reads zip archives, so wrap it as `unzip`
+        # (same approach as upstream flutter-action PR #409). Handles: unzip -q -o <zip> -d <dir>
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null 2>&1; then
+            mkdir -p "$RUNNER_TEMP/unzip-shim"
+            cat > "$RUNNER_TEMP/unzip-shim/unzip" <<'SHIM'
+          #!/usr/bin/env bash
+          archive=""; dest="."
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -d) dest="$2"; shift 2 ;;
+              -*) shift ;;
+              *) archive="$1"; shift ;;
+            esac
+          done
+          mkdir -p "$dest"
+          exec "$(cygpath --sysdir)/tar.exe" -xf "$archive" -C "$dest"
+          SHIM
+            chmod +x "$RUNNER_TEMP/unzip-shim/unzip"
+            echo "$RUNNER_TEMP/unzip-shim" >> "$GITHUB_PATH"
+          fi
+
       - name: Install flutter
         id: flutter
         # arm64 builds with FLUTTER_WINDOWS_ARM_VERSION (>=3.44); x64 stays on FLUTTER_VERSION.
