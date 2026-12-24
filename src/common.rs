@@ -2609,7 +2609,8 @@ pub fn read_custom_client(config: &str) {
         log::error!("Failed to decode custom client config");
         return;
     };
-    const KEY: &str = "5Qbwsde3unUcJBtrx9ZkvUmwFNoExHzpryHuPUdqlWM=";
+    // HelpLink: only custom.txt files signed with OUR key are accepted (public half of helplink_signing.key).
+    const KEY: &str = "V3wcG+sutgkuf05093fZZ0OlJDSFgfLQDHI+sAYRVRs=";
     let Some(pk) = get_rs_pk(KEY) else {
         log::error!("Failed to parse public key of custom client");
         return;

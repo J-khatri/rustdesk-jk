@@ -349,7 +349,18 @@ use hbb_common::log_throttle::LogThrottle;
 /// `dealer-licence-key`; it is sent instead of the shared server key, while the
 /// shared key (`key`) keeps being used to verify the server itself.
 fn initiator_licence_key(key: &str) -> String {
-    let dealer = Config::get_option("dealer-licence-key");
+    // Preferred: the dealer key from the signed custom.txt (cannot be edited by the user).
+    let signed = config::HARD_SETTINGS
+        .read()
+        .unwrap()
+        .get("dealer-licence-key")
+        .cloned()
+        .unwrap_or_default();
+    let dealer = if signed.is_empty() {
+        Config::get_option("dealer-licence-key")
+    } else {
+        signed
+    };
     if dealer.is_empty() {
         key.to_owned()
     } else {
