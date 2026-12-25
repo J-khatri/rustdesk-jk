@@ -3685,5 +3685,83 @@ pub fn hl_trace(msg: &str) {
 pub fn hl_trace_install_panic_hook() {
     std::panic::set_hook(Box::new(|info| {
         hl_trace(&format!("PANIC: {}", info));
+        hl_trace_stack("PANIC stack:");
     }));
+    #[cfg(windows)]
+    hl_abort::install();
+}
+
+/// Writes the current call stack (module + offset per frame) to the trace file.
+pub fn hl_trace_stack(label: &str) {
+    hl_trace(label);
+    #[cfg(windows)]
+    for line in hl_abort::stack_lines() {
+        hl_trace(&line);
+    }
+}
+
+// Catches the C runtime's abort() (exit code 3) and logs who called it.
+#[cfg(windows)]
+mod hl_abort {
+    use std::ffi::c_void;
+
+    extern "system" {
+        fn RtlCaptureStackBackTrace(
+            frames_to_skip: u32,
+            frames_to_capture: u32,
+            back_trace: *mut *mut c_void,
+            back_trace_hash: *mut u32,
+        ) -> u16;
+        fn GetModuleHandleExW(flags: u32, addr: *const c_void, module: *mut isize) -> i32;
+        fn GetModuleFileNameW(module: isize, buf: *mut u16, size: u32) -> u32;
+    }
+
+    extern "C" {
+        fn signal(sig: i32, handler: usize) -> usize;
+    }
+
+    const SIGABRT: i32 = 22;
+    // GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT
+    const FROM_ADDRESS_UNCHANGED_REFCOUNT: u32 = 0x4 | 0x2;
+
+    pub fn stack_lines() -> Vec<String> {
+        let mut out = Vec::new();
+        let mut frames: [*mut c_void; 48] = [std::ptr::null_mut(); 48];
+        let n = unsafe {
+            RtlCaptureStackBackTrace(0, 48, frames.as_mut_ptr(), std::ptr::null_mut())
+        } as usize;
+        for (i, ip) in frames.iter().take(n).enumerate() {
+            let addr = *ip as usize;
+            let mut module: isize = 0;
+            let ok = unsafe {
+                GetModuleHandleExW(FROM_ADDRESS_UNCHANGED_REFCOUNT, *ip as *const c_void, &mut module)
+            };
+            if ok != 0 && module != 0 {
+                let mut buf = [0u16; 260];
+                let len =
+                    unsafe { GetModuleFileNameW(module, buf.as_mut_ptr(), buf.len() as u32) } as usize;
+                let path = String::from_utf16_lossy(&buf[..len.min(buf.len())]);
+                let name = path.rsplit('\\').next().unwrap_or("").to_string();
+                out.push(format!(
+                    "  #{} {}+0x{:x}",
+                    i,
+                    name,
+                    addr.wrapping_sub(module as usize)
+                ));
+            } else {
+                out.push(format!("  #{} <unknown> 0x{:x}", i, addr));
+            }
+        }
+        out
+    }
+
+    extern "C" fn on_abort(_sig: i32) {
+        super::hl_trace_stack("SIGABRT: abort() was called, stack:");
+    }
+
+    pub fn install() {
+        unsafe {
+            signal(SIGABRT, on_abort as usize);
+        }
+    }
 }

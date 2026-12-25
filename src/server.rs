@@ -664,6 +664,7 @@ pub async fn start_server(_is_server: bool) {
 #[tokio::main]
 pub async fn start_server(is_server: bool, no_server: bool) {
     use std::sync::Once;
+    crate::common::hl_trace(&format!("start_server: enter is_server={} no_server={}", is_server, no_server));
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         #[cfg(target_os = "linux")]
@@ -672,7 +673,11 @@ pub async fn start_server(is_server: bool, no_server: bool) {
             log::info!("XAUTHORITY={:?}", std::env::var("XAUTHORITY"));
         }
         #[cfg(windows)]
-        base::platform::windows::start_cpu_performance_monitor();
+        {
+            crate::common::hl_trace("start_server: before cpu perf monitor");
+            base::platform::windows::start_cpu_performance_monitor();
+            crate::common::hl_trace("start_server: after cpu perf monitor");
+        }
     });
 
     if is_server {
@@ -683,6 +688,7 @@ pub async fn start_server(is_server: bool, no_server: bool) {
                 return;
             }
         }
+        crate::common::hl_trace("start_server: gui ipc ok, set_server_running");
         crate::common::set_server_running(true);
         if !cfg!(windows) || crate::is_server() {
             std::thread::spawn(move || {
@@ -735,12 +741,15 @@ pub async fn start_server(is_server: bool, no_server: bool) {
         allow_err!(crate::trusted_devices::initialize());
         #[cfg(target_os = "windows")]
         crate::platform::try_kill_broker();
+        crate::common::hl_trace("start_server: before hwcodec check process");
         #[cfg(feature = "hwcodec")]
         scrap::hwcodec::start_check_process();
+        crate::common::hl_trace("start_server: before RendezvousMediator::start_all");
         crate::RendezvousMediator::start_all().await;
     } else {
         match crate::ipc::connect(1000, "").await {
             Ok(mut conn) => {
+                crate::common::hl_trace("start_server: ipc connect ok");
                 if conn.send(&Data::SyncConfig(None)).await.is_ok() {
                     if let Ok(Some(data)) = conn.next_timeout(1000).await {
                         match data {
@@ -772,6 +781,7 @@ pub async fn start_server(is_server: bool, no_server: bool) {
                 crate::ipc::client_get_hwcodec_config_thread(0);
             }
             Err(err) => {
+                crate::common::hl_trace("start_server: ipc connect failed, will start server");
                 log::info!("server not started: {err:?}, no_server: {no_server}");
                 if no_server {
                     hbb_common::sleep(1.0).await;
