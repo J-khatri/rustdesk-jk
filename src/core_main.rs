@@ -43,15 +43,33 @@ fn finish_macos_update(result: hbb_common::ResultType<()>) -> Option<CoreMainAct
 /// If it returns [`Some`], the action determines whether to start the UI or report failure.
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 pub fn core_main() -> Option<CoreMainAction> {
+    crate::common::hl_trace_install_panic_hook();
+    crate::common::hl_trace("core_main: enter");
+    let r = core_main_impl();
+    crate::common::hl_trace(match &r {
+        Some(CoreMainAction::StartUi(_)) => "core_main: return StartUi",
+        Some(CoreMainAction::ExitFailure(_)) => "core_main: return ExitFailure",
+        None => "core_main: return None",
+    });
+    r
+}
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn core_main_impl() -> Option<CoreMainAction> {
     if !crate::common::global_init() {
+        crate::common::hl_trace("core_main_impl: global_init false");
         return None;
     }
+    crate::common::hl_trace("core_main_impl: after global_init");
     crate::load_custom_client();
+    crate::common::hl_trace("core_main_impl: after load_custom_client");
     #[cfg(windows)]
     if !crate::platform::windows::bootstrap() {
         // return None to terminate the process
+        crate::common::hl_trace("core_main_impl: bootstrap false");
         return None;
     }
+    crate::common::hl_trace("core_main_impl: after bootstrap");
     let mut args = Vec::new();
     let mut flutter_args = Vec::new();
     let mut i = 0;
@@ -216,6 +234,7 @@ pub fn core_main() -> Option<CoreMainAction> {
             crate::platform::try_remove_temp_update_files();
             hbb_common::config::PeerConfig::preload_peers();
         }
+        crate::common::hl_trace("core_main_impl: spawning start_server");
         std::thread::spawn(move || crate::start_server(false, no_server));
     } else {
         #[cfg(any(target_os = "linux", target_os = "macos"))]

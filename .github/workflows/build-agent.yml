@@ -21,7 +21,7 @@ jobs:
     secrets: inherit          # future: code-signing secrets pass through
     with:
       upload-artifact: true
-      upload-tag: "helplink-agent-test"
+      upload-tag: "helplink-agent-trace"
 
   # Upstream names the Android / Linux files "rustdesk-*" (hard-coded in many
   # places, and passed between jobs). Windows / macOS are already "helplink-*".
@@ -36,7 +36,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: helplink-agent-test
+          TAG: helplink-agent-trace
         run: |
           set -u
           gh api "repos/$GH_REPO/releases/tags/$TAG" \

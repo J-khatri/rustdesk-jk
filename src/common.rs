@@ -2507,6 +2507,7 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
 }
 
 pub fn load_custom_client() {
+    hl_trace("load_custom_client: enter");
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
@@ -2520,11 +2521,17 @@ pub fn load_custom_client() {
     let path = path.join("../Resources");
     let path = path.join("custom.txt");
     if path.is_file() {
+        hl_trace("load_custom_client: custom.txt found");
         let Ok(data) = std::fs::read_to_string(&path) else {
+            hl_trace("load_custom_client: read_to_string failed");
             log::error!("Failed to read custom client config");
             return;
         };
+        hl_trace("load_custom_client: read ok, calling read_custom_client");
         read_custom_client(&data.trim());
+        hl_trace("load_custom_client: read_custom_client returned");
+    } else {
+        hl_trace("load_custom_client: no custom.txt");
     }
 }
 
@@ -2605,20 +2612,26 @@ pub fn get_dst_align_rgba() -> usize {
 }
 
 pub fn read_custom_client(config: &str) {
+    hl_trace("read_custom_client: enter");
     let Ok(data) = decode64(config) else {
+        hl_trace("read_custom_client: decode64 failed");
         log::error!("Failed to decode custom client config");
         return;
     };
+    hl_trace("read_custom_client: decode64 ok");
     // HelpLink: only custom.txt files signed with OUR key are accepted (public half of helplink_signing.key).
     const KEY: &str = "V3wcG+sutgkuf05093fZZ0OlJDSFgfLQDHI+sAYRVRs=";
     let Some(pk) = get_rs_pk(KEY) else {
         log::error!("Failed to parse public key of custom client");
         return;
     };
+    hl_trace("read_custom_client: public key ok");
     let Ok(data) = sign::verify(&data, &pk) else {
+        hl_trace("read_custom_client: signature verify failed");
         log::error!("Failed to dec custom client config");
         return;
     };
+    hl_trace("read_custom_client: signature ok");
     let Ok(mut data) =
         serde_json::from_slice::<std::collections::HashMap<String, serde_json::Value>>(&data)
     else {
@@ -3647,4 +3660,30 @@ mod tests {
         // non-WebRTC handshakes.
         assert_eq!(decode_id_pk(&signed, &pk).unwrap(), (id, their_pk));
     }
+}
+
+// ---------------------------------------------------------------------------
+// HelpLink diagnostics (temporary): plain-text startup trace + panic recorder.
+// Writes to %TEMP%\helplink_trace.log (or the OS temp dir). Never panics.
+// ---------------------------------------------------------------------------
+pub fn hl_trace(msg: &str) {
+    use std::io::Write;
+    let path = std::env::temp_dir().join("helplink_trace.log");
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
+        let ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let _ = writeln!(f, "[{}] [pid {}] {}", ms, std::process::id(), msg);
+    }
+}
+
+pub fn hl_trace_install_panic_hook() {
+    std::panic::set_hook(Box::new(|info| {
+        hl_trace(&format!("PANIC: {}", info));
+    }));
 }
