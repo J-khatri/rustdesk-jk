@@ -91,6 +91,7 @@ fn initialize(app_dir: &str, custom_client_config: &str) {
 
 #[inline]
 pub fn start_global_event_stream(s: StreamSink<String>, app_type: String) -> ResultType<()> {
+    crate::common::hl_trace("ffi: start_global_event_stream");
     super::flutter::start_global_event_stream(s, app_type)
 }
 
@@ -1871,10 +1872,12 @@ pub fn main_init(app_dir: String, custom_client_config: String) {
 }
 
 pub fn main_device_id(id: String) {
+    crate::common::hl_trace("ffi: main_device_id");
     *crate::common::DEVICE_ID.lock().unwrap() = id;
 }
 
 pub fn main_device_name(name: String) {
+    crate::common::hl_trace("ffi: main_device_name");
     *crate::common::DEVICE_NAME.lock().unwrap() = name;
 }
 
@@ -2183,6 +2186,7 @@ pub fn session_printer_response(
 }
 
 pub fn main_set_home_dir(_home: String) {
+    crate::common::hl_trace("ffi: main_set_home_dir");
     #[cfg(any(target_os = "android", target_os = "ios"))]
     {
         *config::APP_HOME_DIR.write().unwrap() = _home;

@@ -693,10 +693,13 @@ impl Drop for CheckTestNatType {
 }
 
 pub fn test_nat_type() {
+    hl_trace("test_nat_type: before test_ipv6_sync");
     test_ipv6_sync();
+    hl_trace("test_nat_type: after test_ipv6_sync");
     use std::sync::atomic::{AtomicBool, Ordering};
     std::thread::spawn(move || {
         static IS_RUNNING: AtomicBool = AtomicBool::new(false);
+        hl_trace("test_nat_type thread: enter");
         if IS_RUNNING.load(Ordering::SeqCst) {
             return;
         }
@@ -704,6 +707,7 @@ pub fn test_nat_type() {
 
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         crate::ipc::get_socks_ws();
+        hl_trace("test_nat_type thread: after get_socks_ws");
         let is_direct = Config::get_socks().is_none() && !config::use_ws();
         if !is_direct {
             Config::set_nat_type(NatType::SYMMETRIC as _);

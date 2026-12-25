@@ -310,23 +310,31 @@ impl RendezvousMediator {
     }
 
     pub async fn start_all() {
+        crate::common::hl_trace("start_all: enter");
         crate::test_nat_type();
+        crate::common::hl_trace("start_all: after test_nat_type");
         if config::is_outgoing_only() {
+            crate::common::hl_trace("start_all: outgoing-only, idle loop");
             loop {
                 sleep(1.).await;
             }
         }
+        crate::common::hl_trace("start_all: before hbbs_http::sync::start");
         crate::hbbs_http::sync::start();
+        crate::common::hl_trace("start_all: after hbbs_http::sync::start");
         #[cfg(target_os = "windows")]
         if crate::platform::is_installed() && crate::is_server() {
             crate::updater::start_auto_update();
         }
         check_zombie();
+        crate::common::hl_trace("start_all: after check_zombie");
         let server = new_server();
+        crate::common::hl_trace("start_all: after new_server");
         if config::option2bool("stop-service", &Config::get_option("stop-service")) {
             crate::test_rendezvous_server();
         }
         let server_cloned = server.clone();
+        crate::common::hl_trace("start_all: before spawn direct_server");
         tokio::spawn(async move {
             direct_server(server_cloned).await;
         });
@@ -339,9 +347,12 @@ impl RendezvousMediator {
                 allow_err!(super::lan::start_listening());
             });
         }
+        crate::common::hl_trace("start_all: before test_av1");
         scrap::codec::test_av1();
+        crate::common::hl_trace("start_all: after test_av1");
         *LAST_NOT_DEPLOYED_REGISTER.lock().await = None;
         loop {
+            crate::common::hl_trace("start_all: main loop iteration");
             let timeout = Arc::new(RwLock::new(CONNECT_TIMEOUT));
             let conn_start_time = Instant::now();
             *SOLVING_PK_MISMATCH.lock().await = "".to_owned();
