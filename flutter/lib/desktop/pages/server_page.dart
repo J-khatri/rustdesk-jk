@@ -21,6 +21,7 @@ import '../../common/widgets/chat_page.dart';
 import '../../models/file_model.dart';
 import '../../models/platform_model.dart';
 import '../../models/server_model.dart';
+import 'dealer_logo.dart';
 
 /// Set only by this window's own close control, and only once the user has confirmed. Any other
 /// way the window can go - a session logout closing every window, the window manager, a native
@@ -583,13 +584,19 @@ class _CmHeaderState extends State<_CmHeader>
   bool get wantKeepAlive => true;
 
   Widget _buildClientAvatar() {
-    return buildAvatarWidget(
-          avatar: client.avatar,
-          size: 70,
-          borderRadius: 15,
-          fallback: _buildInitialAvatar(),
-        ) ??
-        _buildInitialAvatar();
+    // HelpLink: show the connecting dealer's logo when there is one.
+    return DealerLogoAvatar(
+      peerId: client.peerId,
+      size: 70,
+      borderRadius: 15,
+      fallback: buildAvatarWidget(
+            avatar: client.avatar,
+            size: 70,
+            borderRadius: 15,
+            fallback: _buildInitialAvatar(),
+          ) ??
+          _buildInitialAvatar(),
+    );
   }
 
   Widget _buildInitialAvatar() {
