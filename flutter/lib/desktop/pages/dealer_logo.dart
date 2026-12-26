@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -32,6 +33,8 @@ class DealerLogoAvatar extends StatefulWidget {
 }
 
 class _DealerLogoAvatarState extends State<DealerLogoAvatar> {
+  // Used when the server setting cannot be read in this window.
+  static const _defaultHost = 'helplink.in';
   static const _timeout = Duration(seconds: 6);
   static const _maxBytes = 2 * 1024 * 1024;
   // Logos found during this run, so a reconnect shows the logo instantly.
@@ -55,6 +58,15 @@ class _DealerLogoAvatarState extends State<DealerLogoAvatar> {
     }
   }
 
+  // Temporary diagnostics: %TEMP%\\helplink_dealer_logo.log
+  static void _log(String msg) {
+    try {
+      File('${Directory.systemTemp.path}/helplink_dealer_logo.log')
+          .writeAsStringSync('${DateTime.now().toIso8601String()} $msg\n',
+              mode: FileMode.append);
+    } catch (_) {}
+  }
+
   String _webHost() {
     try {
       var server =
@@ -66,30 +78,40 @@ class _DealerLogoAvatarState extends State<DealerLogoAvatar> {
       }
       server = server.replaceAll('/', '');
       final colon = server.indexOf(':');
-      return colon > 0 ? server.substring(0, colon) : server;
-    } catch (_) {
-      return '';
+      final host = colon > 0 ? server.substring(0, colon) : server;
+      return host.isNotEmpty ? host : _defaultHost;
+    } catch (e) {
+      _log('read server option failed: $e');
+      return _defaultHost;
     }
   }
 
   Future<void> _load() async {
     final id = widget.peerId;
+    _log('start peerId="$id"');
     // The id goes into a URL path, so accept plain id characters only.
-    if (!RegExp(r'^[A-Za-z0-9_-]{1,40}$').hasMatch(id)) return;
+    if (!RegExp(r'^[A-Za-z0-9_-]{1,40}$').hasMatch(id)) {
+      _log('peerId rejected');
+      return;
+    }
     final host = _webHost();
-    if (host.isEmpty) return;
     try {
       final url = 'https://$host/branding/dealers/$id/logo.png';
+      _log('GET $url');
       final resp = await http.get(Uri.parse(url)).timeout(_timeout);
+      _log('status ${resp.statusCode}, ${resp.bodyBytes.length} bytes, '
+          'mounted=$mounted');
       if (!mounted || id != widget.peerId) return;
       if (resp.statusCode == 200 &&
           resp.bodyBytes.isNotEmpty &&
           resp.bodyBytes.length <= _maxBytes) {
         _cache[id] = resp.bodyBytes;
         setState(() => _bytes = resp.bodyBytes);
+        _log('logo shown');
       }
     } catch (e) {
       // Offline / timeout / no logo: keep the fallback avatar.
+      _log('error: $e');
       debugPrint('DealerLogoAvatar error: $e');
     }
   }
