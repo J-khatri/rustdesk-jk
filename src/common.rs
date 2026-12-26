@@ -2506,7 +2506,61 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// HelpLink: settings baked into the build (GitHub repository variables
+/// HL_SERVER, HL_KEY, HL_CONN_TYPE become compile-time environment variables).
+/// They are applied exactly like the "override-settings" of a signed custom.txt,
+/// so no file has to be shipped next to the exe. Empty / unset values are ignored.
+fn apply_build_time_settings() {
+    let server = option_env!("HL_SERVER").unwrap_or("").trim();
+    let key = option_env!("HL_KEY").unwrap_or("").trim();
+    let conn_type = option_env!("HL_CONN_TYPE").unwrap_or("").trim();
+
+    if !server.is_empty() || !key.is_empty() {
+        let mut map_display_settings = HashMap::new();
+        for s in keys::KEYS_DISPLAY_SETTINGS {
+            map_display_settings.insert(s.replace("_", "-"), s);
+        }
+        let mut map_local_settings = HashMap::new();
+        for s in keys::KEYS_LOCAL_SETTINGS {
+            map_local_settings.insert(s.replace("_", "-"), s);
+        }
+        let mut map_settings = HashMap::new();
+        for s in keys::KEYS_SETTINGS {
+            map_settings.insert(s.replace("_", "-"), s);
+        }
+        let mut buildin_settings = HashMap::new();
+        for s in keys::KEYS_BUILDIN_SETTINGS {
+            buildin_settings.insert(s.replace("_", "-"), s);
+        }
+        let mut overrides = serde_json::Map::new();
+        if !server.is_empty() {
+            overrides.insert(
+                "custom-rendezvous-server".to_owned(),
+                serde_json::Value::String(server.to_owned()),
+            );
+        }
+        if !key.is_empty() {
+            overrides.insert("key".to_owned(), serde_json::Value::String(key.to_owned()));
+        }
+        read_custom_client_advanced_settings(
+            serde_json::Value::Object(overrides),
+            &map_display_settings,
+            &map_local_settings,
+            &map_settings,
+            &buildin_settings,
+            true,
+        );
+    }
+    if conn_type == "incoming" || conn_type == "outgoing" {
+        config::HARD_SETTINGS
+            .write()
+            .unwrap()
+            .insert("conn-type".to_owned(), conn_type.to_owned());
+    }
+}
+
 pub fn load_custom_client() {
+    apply_build_time_settings();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
