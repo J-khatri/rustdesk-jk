@@ -475,7 +475,13 @@ class _CmHeaderState extends State<_CmHeader>
         left: 10.0,
         right: 5.0,
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // HelpLink: the connecting dealer's logo, large, on top.
+          DealerLogoBanner(peerId: client.peerId),
+          Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildClientAvatar().marginOnly(right: 10.0),
@@ -577,6 +583,8 @@ class _CmHeaderState extends State<_CmHeader>
           )
         ],
       ),
+        ],
+      ),
     );
   }
 
@@ -584,19 +592,13 @@ class _CmHeaderState extends State<_CmHeader>
   bool get wantKeepAlive => true;
 
   Widget _buildClientAvatar() {
-    // HelpLink: show the connecting dealer's logo when there is one.
-    return DealerLogoAvatar(
-      peerId: client.peerId,
-      size: 70,
-      borderRadius: 15,
-      fallback: buildAvatarWidget(
-            avatar: client.avatar,
-            size: 70,
-            borderRadius: 15,
-            fallback: _buildInitialAvatar(),
-          ) ??
-          _buildInitialAvatar(),
-    );
+    return buildAvatarWidget(
+          avatar: client.avatar,
+          size: 70,
+          borderRadius: 15,
+          fallback: _buildInitialAvatar(),
+        ) ??
+        _buildInitialAvatar();
   }
 
   Widget _buildInitialAvatar() {
