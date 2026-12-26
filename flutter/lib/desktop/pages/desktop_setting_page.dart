@@ -10,6 +10,7 @@ import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_home_page.dart';
+import 'package:flutter_hbb/desktop/pages/dealer_licence.dart';
 import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/page_body.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_keyboard_shortcuts_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
@@ -1837,7 +1838,9 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
     final hideWebSocket = isWeb ||
         bind.mainGetBuildinOption(key: kOptionHideWebSocketSetting) == 'Y';
 
-    if (hideServer && hideProxy && hideWebSocket) {
+    // HelpLink: dealers (outgoing allowed) always get this page for the licence key.
+    final showDealerKey = !bind.isIncomingOnly();
+    if (hideServer && hideProxy && hideWebSocket && !showDealerKey) {
       return Offstage();
     }
 
@@ -1925,6 +1928,14 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (showDealerKey)
+                listTile(
+                  icon: Icons.vpn_key_outlined,
+                  title: 'Dealer licence key',
+                  onTap: showDealerLicenceDialog,
+                ),
+              if (showDealerKey && (!hideServer || !hideProxy || !hideWebSocket))
+                divider,
               if (!hideServer)
                 listTile(
                   icon: Icons.dns_outlined,

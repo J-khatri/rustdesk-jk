@@ -5,6 +5,14 @@ name: build-agent
 
 on:
   workflow_dispatch:
+    inputs:
+      variant:
+        description: "Which app to build"
+        type: choice
+        options:
+          - customer
+          - dealer
+        default: customer
   push:
     tags: ['agent-v*']
 
@@ -21,7 +29,8 @@ jobs:
     secrets: inherit          # future: code-signing secrets pass through
     with:
       upload-artifact: true
-      upload-tag: "helplink-agent-customer"
+      upload-tag: "helplink-agent-${{ inputs.variant || 'customer' }}"
+      variant: ${{ inputs.variant || 'customer' }}
 
   # Upstream names the Android / Linux files "rustdesk-*" (hard-coded in many
   # places, and passed between jobs). Windows / macOS are already "helplink-*".
@@ -36,7 +45,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: helplink-agent-customer
+          TAG: helplink-agent-${{ inputs.variant || 'customer' }}
         run: |
           set -u
           gh api "repos/$GH_REPO/releases/tags/$TAG" \
