@@ -2075,6 +2075,11 @@ jobs:
           arch: ${{ matrix.job.arch }}
           distro: ${{ matrix.job.distro }}
           githubToken: ${{ github.token }}
+          env: |
+            HL_SERVER: ${{ env.HL_SERVER }}
+            HL_KEY: ${{ env.HL_KEY }}
+            HL_CONN_TYPE: ${{ env.HL_CONN_TYPE }}
+            HL_WEBSOCKET: ${{ env.HL_WEBSOCKET }}
           setup: |
             ls -l "${PWD}"
             ls -l /opt/artifacts/vcpkg/installed

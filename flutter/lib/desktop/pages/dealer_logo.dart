@@ -179,7 +179,7 @@ class _DealerMessageStripState extends State<DealerMessageStrip>
   static const _speed = 30.0; // pixels per second, slow on purpose
   // Same green as the "Accept and Elevate" button.
   static final _style = TextStyle(
-      color: Colors.green[700], fontSize: 14, fontWeight: FontWeight.w600);
+      color: Colors.black, fontSize: 14, fontWeight: FontWeight.w600);
   late final AnimationController _ctl;
 
   @override
