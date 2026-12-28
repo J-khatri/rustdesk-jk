@@ -830,7 +830,8 @@ jobs:
             ./SignOutput/helplink-*.exe
 
   build-rustdesk-ios:
-    if: ${{ inputs.upload-artifact }}
+    # HelpLink: postponed (no signing, no runner). Re-enable later.
+    if: false
     name: build rustdesk ios ipa
     runs-on: ${{ matrix.job.os }}
     needs: [generate-bridge]
@@ -952,6 +953,8 @@ jobs:
 
 
   build-for-macOS:
+    # HelpLink: postponed (Intel runner hangs on brew llvm). Re-enable later.
+    if: false
     name: ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.os }}
     needs: [generate-bridge]
@@ -2613,7 +2616,8 @@ jobs:
           path: ${{ env.DRM_DEB }}
 
   build-rustdesk-linux-sciter:
-    if: ${{ inputs.upload-artifact }}
+    # HelpLink: old Sciter UI, not shipped.
+    if: false
     needs: [validate-update-metadata-keys]
     runs-on: ${{ matrix.job.on }}
     name: build-rustdesk-linux-sciter ${{ matrix.job.target }}
