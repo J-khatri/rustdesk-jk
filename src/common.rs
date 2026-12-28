@@ -2514,6 +2514,9 @@ fn apply_build_time_settings() {
     let server = option_env!("HL_SERVER").unwrap_or("").trim();
     let key = option_env!("HL_KEY").unwrap_or("").trim();
     let conn_type = option_env!("HL_CONN_TYPE").unwrap_or("").trim();
+    // "Y": carry all traffic over HTTPS (port 443) through the web server, for
+    // customers behind firewalls that only allow normal web traffic.
+    let websocket = option_env!("HL_WEBSOCKET").unwrap_or("").trim() == "Y";
 
     if !server.is_empty() || !key.is_empty() {
         let mut map_display_settings = HashMap::new();
@@ -2541,6 +2544,18 @@ fn apply_build_time_settings() {
         }
         if !key.is_empty() {
             overrides.insert("key".to_owned(), serde_json::Value::String(key.to_owned()));
+        }
+        if websocket && !server.is_empty() {
+            // wss:// is chosen when the api-server option starts with https
+            let host = server.rsplit_once(':').map(|(h, _)| h).unwrap_or(server);
+            overrides.insert(
+                "allow-websocket".to_owned(),
+                serde_json::Value::String("Y".to_owned()),
+            );
+            overrides.insert(
+                "api-server".to_owned(),
+                serde_json::Value::String(format!("https://{}", host)),
+            );
         }
         read_custom_client_advanced_settings(
             serde_json::Value::Object(overrides),

@@ -176,9 +176,10 @@ class DealerMessageStrip extends StatefulWidget {
 
 class _DealerMessageStripState extends State<DealerMessageStrip>
     with SingleTickerProviderStateMixin {
-  static const _label = 'Message from dealer: ';
   static const _speed = 30.0; // pixels per second, slow on purpose
-  static const _style = TextStyle(color: Colors.white, fontSize: 13);
+  // Same green as the "Accept and Elevate" button.
+  static final _style = TextStyle(
+      color: Colors.green[700], fontSize: 14, fontWeight: FontWeight.w600);
   late final AnimationController _ctl;
 
   @override
@@ -222,16 +223,11 @@ class _DealerMessageStripState extends State<DealerMessageStrip>
           margin: const EdgeInsets.only(bottom: 10, right: 5),
           padding: const EdgeInsets.symmetric(horizontal: 10),
           decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.18),
+            color: Colors.white,
             borderRadius: BorderRadius.circular(8),
           ),
           child: Row(
             children: [
-              const Text(_label,
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold)),
               Expanded(
                 child: LayoutBuilder(builder: (context, box) {
                   final avail = box.maxWidth;
