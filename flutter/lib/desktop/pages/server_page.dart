@@ -481,6 +481,7 @@ class _CmHeaderState extends State<_CmHeader>
         children: [
           // HelpLink: the connecting dealer's logo, large, on top.
           DealerLogoBanner(peerId: client.peerId),
+          DealerMessageStrip(peerId: client.peerId),
           Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

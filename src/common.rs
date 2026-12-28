@@ -2551,6 +2551,13 @@ fn apply_build_time_settings() {
             true,
         );
     }
+    if !server.is_empty() {
+        // The server is fixed by the build, so the settings page must not offer to change it.
+        config::BUILTIN_SETTINGS
+            .write()
+            .unwrap()
+            .insert("hide-server-settings".to_owned(), "Y".to_owned());
+    }
     if conn_type == "incoming" || conn_type == "outgoing" {
         config::HARD_SETTINGS
             .write()
