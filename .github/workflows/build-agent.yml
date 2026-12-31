@@ -52,10 +52,13 @@ jobs:
             --jq '.assets[] | select(.name | startswith("rustdesk-")) | "\(.id)\t\(.name)"' |
           while IFS=$'\t' read -r id name; do
             new="helplink-${name#rustdesk-}"
-            if gh api "repos/$GH_REPO/releases/tags/$TAG" \
-                 --jq ".assets[].name" | grep -qxF "$new"; then
-              echo "skip: $new already exists (left $name as is)"
-              continue
+            # HelpLink: a file of the same name from an earlier build is replaced
+            # by the new one (otherwise the new file would stay named rustdesk-*).
+            old_id=$(gh api "repos/$GH_REPO/releases/tags/$TAG" \
+                 --jq ".assets[] | select(.name == \"$new\") | .id")
+            if [ -n "$old_id" ]; then
+              gh api -X DELETE "repos/$GH_REPO/releases/assets/$old_id" --silent \
+                && echo "replaced old: $new"
             fi
             gh api -X PATCH "repos/$GH_REPO/releases/assets/$id" \
               -f name="$new" --silent && echo "renamed: $name -> $new"
