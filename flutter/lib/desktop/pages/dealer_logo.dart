@@ -67,6 +67,9 @@ class DealerLogo {
     }
   }
 
+  /// Host of the HelpLink web/ID server (from the baked server setting).
+  static String webHost() => _webHost();
+
   static String _webHost() {
     try {
       var server =
