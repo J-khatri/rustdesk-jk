@@ -177,6 +177,12 @@ async fn start_hbbs_sync_async() {
                     if !note.is_empty() {
                         v[keys::OPTION_PRESET_NOTE] = json!(note);
                     }
+                    // HelpLink: the signed-in user's account name is personal data and is
+                    // not needed for device statistics, so it is not sent (the privacy
+                    // policy lists exactly what is sent).
+                    if let Some(o) = v.as_object_mut() {
+                        o.remove("username");
+                    }
                     let v = v.to_string();
                     let mut hash = "".to_owned();
                     if crate::is_public(&url) {
