@@ -2626,9 +2626,14 @@ class _AboutState extends State<_About> {
               SelectionArea(
                   child: Text('${translate('ID')}: $myId')
                       .marginSymmetric(vertical: 4.0)),
-              SelectionArea(
-                  child: Text('HelpLink is based on RustDesk (AGPL-3.0).')
-                      .marginSymmetric(vertical: 4.0)),
+              InkWell(
+                  onTap: () {
+                    launchUrlString('https://helplink.in/licences.html');
+                  },
+                  child: Text(
+                    'Open-source licences',
+                    style: linkStyle,
+                  ).marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () {
                     launchUrlString('https://helplink.in/privacy.html');
