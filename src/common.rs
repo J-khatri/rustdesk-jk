@@ -1150,6 +1150,7 @@ fn clear_software_update_url() {
     *update_url = String::new();
 }
 
+#[allow(dead_code)]
 fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
     let resp: hbb_common::VersionCheckResponse = serde_json::from_slice(&bytes)?;
     let response_url = resp.url;
@@ -1177,56 +1178,67 @@ fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
 // Because the url is always `https://api.rustdesk.com/version/latest`.
 #[tokio::main(flavor = "current_thread")]
 pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
-    // HelpLink: never contact api.rustdesk.com (it would send a device fingerprint to a third
-    // party and could offer RustDesk's own builds). Updates are published on helplink.in.
-    const HELPLINK_UPDATE_CHECK: bool = false;
-    if !HELPLINK_UPDATE_CHECK {
-        clear_software_update_url();
-        return Ok(());
-    }
-    let (request, url) =
-        hbb_common::version_check_request(hbb_common::VER_TYPE_RUSTDESK_CLIENT.to_string());
-    let proxy_conf = Config::get_socks();
-    let tls_url = get_url_for_tls(&url, &proxy_conf);
-    let tls_type = get_cached_tls_type(tls_url);
-    let is_tls_not_cached = tls_type.is_none();
-    let tls_type = tls_type.unwrap_or(TlsType::Rustls);
-    let client = create_http_client_async(tls_type, false);
-    let latest_release_response: ResultType<_> = match client.post(&url).json(&request).send().await
-    {
-        Ok(resp) => Ok((tls_type, resp)),
-        Err(err) => {
-            if is_tls_not_cached && err.is_request() {
-                let tls_type = TlsType::NativeTls;
-                let client = create_http_client_async(tls_type, false);
-                match client.post(&url).json(&request).send().await {
-                    Ok(resp) => Ok((tls_type, resp)),
-                    Err(err) => Err(err.into()),
+    // HelpLink: never contact api.rustdesk.com. We only ask helplink.in which version is the
+    // newest and show a "new version" notice; nothing is downloaded or installed automatically.
+    // Sent: app type (customer/dealer), this app's version and the operating system. Nothing else.
+    let typ = if hbb_common::config::is_incoming_only() {
+        "customer"
+    } else {
+        "dealer"
+    };
+    let url = format!(
+        "https://helplink.in/api/app-version?typ={}&ver={}&os={}",
+        typ,
+        crate::VERSION,
+        std::env::consts::OS
+    );
+    let result = helplink_fetch_latest(&url).await;
+    match &result {
+        Ok(latest) if get_version_number(latest) > get_version_number(crate::VERSION) => {
+            // The last part of this address is shown as the new version number.
+            let notice = format!("https://helplink.in/version/{}", latest);
+            #[cfg(feature = "flutter")]
+            {
+                let mut m = HashMap::new();
+                m.insert("name", "check_software_update_finish");
+                m.insert("url", &notice);
+                if let Ok(data) = serde_json::to_string(&m) {
+                    let _ = crate::flutter::push_global_event(crate::flutter::APP_TYPE_MAIN, data);
                 }
-            } else {
-                Err(err.into())
             }
+            *SOFTWARE_UPDATE_URL.lock().unwrap() = notice;
         }
-    };
-    let response_bytes = match latest_release_response {
-        Ok((used_tls_type, response)) => {
-            upsert_tls_cache(tls_url, used_tls_type, false);
-            let status = response.status();
-            if !status.is_success() {
-                Err(anyhow!(
-                    "Software update check failed with HTTP status: {status}"
-                ))
-            } else {
-                response.bytes().await.map_err(|err| err.into())
-            }
-        }
-        Err(err) => Err(err),
-    };
-    let result = response_bytes.and_then(process_software_update_check_response);
-    if result.is_err() {
-        clear_software_update_url();
+        _ => clear_software_update_url(),
     }
-    result
+    result.map(|_| ())
+}
+
+async fn helplink_fetch_latest(url: &str) -> hbb_common::ResultType<String> {
+    #[derive(serde_derive::Deserialize)]
+    struct Latest {
+        #[serde(default)]
+        latest: String,
+    }
+    let mut last_err = None;
+    for tls_type in [TlsType::Rustls, TlsType::NativeTls] {
+        let client = create_http_client_async(tls_type, false);
+        match client.get(url).send().await {
+            Ok(resp) => {
+                if !resp.status().is_success() {
+                    bail!("Version check failed with HTTP status: {}", resp.status());
+                }
+                let bytes = resp.bytes().await?;
+                let parsed: Latest = serde_json::from_slice(&bytes)?;
+                let v = parsed.latest.trim().to_owned();
+                if v.is_empty() || !v.chars().all(|c| c.is_ascii_digit() || c == '.') {
+                    bail!("Version check returned no usable version");
+                }
+                return Ok(v);
+            }
+            Err(err) => last_err = Some(err),
+        }
+    }
+    Err(last_err.map(|e| e.into()).unwrap_or_else(|| anyhow!("Version check failed")))
 }
 
 #[inline]
