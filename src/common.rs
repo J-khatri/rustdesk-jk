@@ -1177,6 +1177,13 @@ fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
 // Because the url is always `https://api.rustdesk.com/version/latest`.
 #[tokio::main(flavor = "current_thread")]
 pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
+    // HelpLink: never contact api.rustdesk.com (it would send a device fingerprint to a third
+    // party and could offer RustDesk's own builds). Updates are published on helplink.in.
+    const HELPLINK_UPDATE_CHECK: bool = false;
+    if !HELPLINK_UPDATE_CHECK {
+        clear_software_update_url();
+        return Ok(());
+    }
     let (request, url) =
         hbb_common::version_check_request(hbb_common::VER_TYPE_RUSTDESK_CLIENT.to_string());
     let proxy_conf = Config::get_socks();

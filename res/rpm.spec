@@ -1,8 +1,8 @@
 Name:       rustdesk
 Version:    1.5.3
 Release:    0
-Summary:    RPM package
-License:    GPL-3.0
+Summary:    HelpLink remote support
+License:    AGPL-3.0
 URL:        https://helplink.in
 Vendor:     HelpLink
 Requires:   gtk3 libxcb libXfixes alsa-lib libva2 gstreamer1-plugins-base
@@ -11,7 +11,7 @@ Recommends: libayatana-appindicator-gtk3 libxdo
 # https://docs.fedoraproject.org/en-US/packaging-guidelines/Scriptlets/
 
 %description
-The best open-source remote desktop client software, written in Rust.
+HelpLink lets a support provider help a customer's computer from a distance. Based on RustDesk (AGPL-3.0).
 
 %prep
 # we have no source, so nothing here

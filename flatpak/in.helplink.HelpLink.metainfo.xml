@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>in.helplink.HelpLink</id>
+  <developer id="in.helplink">
+    <name>JSV Infocom</name>
+  </developer>
+  <launchable type="desktop-id">in.helplink.HelpLink.desktop</launchable>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>AGPL-3.0-only</project_license>
+  <name>HelpLink</name>
+  <summary>Remote support</summary>
+  <description>
+    <p>
+        HelpLink lets a support provider help a customer's computer from a distance. The customer stays in control and accepts every connection.
+    </p>
+    <p>
+        HelpLink is based on the open source software RustDesk (AGPL-3.0). More details and the source code are available on the open-source licences page.
+    </p>
+  </description>
+  <categories>
+    <category>Utility</category>
+  </categories>
+  <branding>
+    <color type="primary" scheme_preference="light">#d9eaf8</color>
+    <color type="primary" scheme_preference="dark">#0160ee</color>
+  </branding>
+  <url type="homepage">https://helplink.in</url>
+  <url type="help">https://helplink.in</url>
+  <url type="contact">https://helplink.in</url>
+  <url type="vcs-browser">https://github.com/J-khatri/rustdesk-jk</url>
+  <requires>
+    <display_length compare="ge">600</display_length>
+    <internet>always</internet>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+</component>
