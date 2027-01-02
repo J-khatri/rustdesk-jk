@@ -29,6 +29,9 @@ class HomePageState extends State<HomePage> {
   int get selectedIndex => _selectedIndex;
   final List<PageShape> _pages = [];
   int _chatPageTabIndex = -1;
+  // HelpLink: the tab the app opens on. A receive-only Android app opens on "Share screen" (ID and
+  // password), not on the empty Chat tab.
+  int _homeIndex = 0;
   bool get isChatPageCurrentTab => isAndroid
       ? _selectedIndex == _chatPageTabIndex
       : false; // change this when ios have chat page
@@ -43,10 +46,12 @@ class HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     initPages();
+    _selectedIndex = _homeIndex;
   }
 
   void initPages() {
     _pages.clear();
+    _homeIndex = 0;
     if (!bind.isIncomingOnly()) {
       _pages.add(ConnectionPage(
         appBarActions: [],
@@ -55,6 +60,9 @@ class HomePageState extends State<HomePage> {
     if (isAndroid && !bind.isOutgoingOnly()) {
       _chatPageTabIndex = _pages.length;
       _pages.addAll([ChatPage(type: ChatPageType.mobileMain), ServerPage()]);
+      if (bind.isIncomingOnly()) {
+        _homeIndex = _chatPageTabIndex + 1;
+      }
     }
     _pages.add(SettingsPage());
   }
@@ -63,9 +71,9 @@ class HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return WillPopScope(
         onWillPop: () async {
-          if (_selectedIndex != 0) {
+          if (_selectedIndex != _homeIndex) {
             setState(() {
-              _selectedIndex = 0;
+              _selectedIndex = _homeIndex;
             });
           } else {
             return true;
